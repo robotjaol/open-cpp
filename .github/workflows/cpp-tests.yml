@@ -1,0 +1,59 @@
+name: cpp-tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  structure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Documentation structure audit
+        run: python3 scripts/validate_structure.py
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [g++, clang++]
+        sanitize: [false, true]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show toolchain
+        run: |
+          ${{ matrix.compiler }} --version
+          cmake --version
+      - name: Run all problems
+        run: |
+          if [ "${{ matrix.sanitize }}" = "true" ]; then
+            python3 scripts/run_tests.py --all --compiler ${{ matrix.compiler }} --sanitize
+          else
+            python3 scripts/run_tests.py --all --compiler ${{ matrix.compiler }}
+          fi
+
+  cmake-ctest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build
+      - name: Build
+        run: cmake --build build -j
+      - name: CTest
+        run: ctest --test-dir build --output-on-failure
+
+  runner-self-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the test runner itself
+        run: python3 tests/test_runner.py
+
+  external-links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check http(s) links in Markdown
+        run: python3 scripts/check_external_links.py

@@ -1,0 +1,13 @@
+build/
+build-*/
+cmake-build-*/
+*.o
+*.out
+*.exe
+a.out
+solution
+.vscode/
+.idea/
+__pycache__/
+*.pyc
+.DS_Store
